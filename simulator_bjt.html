@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Simulator Kondisi Kerja Transistor BJT</title>
+<meta name="claude:search" content="Simulator interaktif transistor BJT NPN emitor bersama dengan bias basis tetap. Geser slider tegangan basis, resistor, dan beta untuk melihat titik kerja bergerak pada garis beban dan daerah cut-off, aktif, atau saturasi. Mirip simulator kurva karakteristik transistor di buku elektronika dasar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mut:#667085;--ln:#d5dbe3;--cut:#cfe3ff;--act:#d6f5d6;--sat:#ffd6d6;--ic:#d6362e;--vce:#1f6fd1;--ac:#0b5cad;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161d;--card:#1a222c;--tx:#e6ebf2;--mut:#9aa6b5;--ln:#2e3a47;--cut:#1b3558;--act:#1d4a2b;--sat:#5a2323;--ic:#ff7a70;--vce:#6ab0ff;--ac:#6ab0ff}}
+:root[data-theme="dark"]{--bg:#11161d;--card:#1a222c;--tx:#e6ebf2;--mut:#9aa6b5;--ln:#2e3a47;--cut:#1b3558;--act:#1d4a2b;--sat:#5a2323;--ic:#ff7a70;--vce:#6ab0ff;--ac:#6ab0ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:0 0 2px}p.sub{margin:0 0 14px;color:var(--mut);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;min-width:0}
+.card h2{font-size:.95rem;margin:0 0 8px}
+label{display:flex;justify-content:space-between;font-size:.85rem;margin-top:8px}
+label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ac)}
+button{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);padding:6px 12px;border-radius:8px;cursor:pointer}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#badge{display:inline-block;padding:4px 14px;border-radius:999px;font-weight:700;color:#fff}
+.vals{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:10px 0;font-size:.88rem}
+.vals span{color:var(--mut)}.vals b{float:right;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--ln);border-radius:6px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ac)}
+.bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--tx)}
+canvas{width:100%;display:block}
+#c1{height:310px}#c2{height:260px}
+.note{font-size:.8rem;color:var(--mut);margin-top:6px}
+</style></head><body><main>
+<h1>⚡ Simulator Kondisi Kerja Transistor BJT NPN</h1>
+<p class="sub">Emitor bersama, bias basis tetap. Geser slider atau tekan Putar untuk melihat titik kerja bergerak dari cut-off ke aktif lalu saturasi.</p>
+<div class="grid">
+<section class="card"><h2>Parameter rangkaian</h2>
+<label>V_BB (tegangan basis) <b id="vVBB"></b></label><input type="range" id="sVBB" min="0" max="14" step="0.05" value="6">
+<label>R_B (resistor basis) <b id="vRB"></b></label><input type="range" id="sRB" min="4" max="6.3" step="0.01" value="5">
+<label>R_C (resistor kolektor) <b id="vRC"></b></label><input type="range" id="sRC" min="200" max="5000" step="50" value="1000">
+<label>V_CC (sumber) <b id="vVCC"></b></label><input type="range" id="sVCC" min="3" max="15" step="0.5" value="12">
+<label>β (penguatan arus) <b id="vBT"></b></label><input type="range" id="sBT" min="20" max="300" step="5" value="100">
+<div class="row"><button class="pri" id="play">▶ Putar sapuan V_BB</button>
+<label style="margin:0;align-items:center;gap:6px">Kecepatan <input type="range" id="sSP" min="0.5" max="4" step="0.5" value="1.5" style="width:90px"></label></div>
+<div class="row"><button data-p="cut">Cut-off</button><button data-p="act">Aktif</button><button data-p="sat">Saturasi</button><button id="rst">Reset</button></div>
+<p class="note">Model: V_BE = 0,7 V, V_CE(sat) = 0,2 V, I_C = β·I_B dibatasi I_C(sat), sama dengan perhitungan teori pada laporan.</p>
+</section>
+<section class="card"><h2>Status transistor</h2>
+<span id="badge"></span> <span id="sw" style="margin-left:6px;font-size:.88rem"></span>
+<div class="vals" id="vals"></div>
+<div class="note" style="margin:0 0 4px">Tingkat saturasi: β·I_B terhadap I_C(sat) (garis hitam = 100%)</div>
+<div class="bar"><i id="fill"></i><u id="mark"></u></div>
+<p id="desc" style="font-size:.88rem;margin:10px 0 0"></p>
+</section></div>
+<div class="grid" style="margin-top:14px">
+<section class="card"><h2>Karakteristik output dan garis beban</h2><canvas id="c1"></canvas>
+<p class="note">Kurva = keluarga I_B. Garis putus = garis beban. Titik bergerak = titik kerja (jejaknya memudar).</p></section>
+<section class="card"><h2>Sapuan V_BB: I_C dan V_CE</h2><canvas id="c2"></canvas>
+<p class="note">Garis merah = I_C (sumbu kiri), biru = V_CE (sumbu kanan). Latar: biru cut-off, hijau aktif, merah saturasi.</p></section>
+</div></main>
+<script>
+const VBE=0.7,VSAT=0.2,S={vbb:6,rb:1e5,rc:1000,vcc:12,beta:100};
+const COL={"Cut-off":"#3b82f6","Aktif":"#16a34a","Saturasi":"#dc2626"};
+const $=i=>document.getElementById(i),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function solve(vbb,rb,rc,vcc,beta){const icsat=(vcc-VSAT)/rc,ib=Math.max(0,(vbb-VBE)/rb);let ic,vce,d;
+ if(ib<=0){ic=0;vce=vcc;d="Cut-off"}else if(beta*ib>icsat){ic=icsat;vce=VSAT;d="Saturasi"}else{ic=beta*ib;vce=vcc-ic*rc;d="Aktif"}
+ return{ib,ic,vce,d,icsat}}
+const R=()=>solve(S.vbb,S.rb,S.rc,S.vcc,S.beta);
+const fmtR=r=>r>=1e6?(r/1e6).toFixed(2)+" MΩ":(r/1e3).toFixed(r>=1e5?0:1)+" kΩ";
+let playing=false,last=0,dir=1,trail=[];
+function setup(cv){const b=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=b.width*d;cv.height=b.height*d;const c=cv.getContext("2d");c.setTransform(d,0,0,d,0,0);c.font="11px system-ui,sans-serif";return{c,w:b.width,h:b.height}}
+function axes(c,m,w,h,xl,yl,xmax,ymax,fx,fy,right){const tx=css("--tx"),mu=css("--mut"),ln=css("--ln");c.strokeStyle=ln;c.fillStyle=mu;c.lineWidth=1;
+ for(let i=0;i<=5;i++){const x=m.l+(w-m.l-m.r)*i/5,y=m.t+(h-m.t-m.b)*i/5;c.beginPath();c.moveTo(x,m.t);c.lineTo(x,h-m.b);c.moveTo(m.l,y);c.lineTo(w-m.r,y);c.stroke();
+  c.textAlign="center";c.fillText(fx(xmax*i/5),x,h-m.b+14);c.textAlign="right";c.fillText(fy(ymax*(5-i)/5),m.l-5,y+4)}
+ c.textAlign="center";c.fillStyle=tx;c.fillText(xl,(m.l+w-m.r)/2,h-4);c.save();c.translate(11,(m.t+h-m.b)/2);c.rotate(-Math.PI/2);c.fillText(yl,0,0);c.restore()}
+function drawOut(r){const{c,w,h}=setup($("c1")),m={l:46,r:12,t:12,b:34},pw=w-m.l-m.r,ph=h-m.t-m.b;
+ const ymax=Math.max(S.vcc/S.rc,r.icsat)*1.3*1e3,X=v=>m.l+v/S.vcc*pw,Y=i=>m.t+ph-i/ymax*ph;
+ c.fillStyle=css("--sat");c.fillRect(X(0),m.t,X(Math.min(0.3,S.vcc))-X(0),ph);
+ axes(c,m,w,h,"VCE (V)","IC (mA)",S.vcc,ymax,v=>v.toFixed(0),v=>v.toFixed(v<10?1:0));
+ const ibmin=r.icsat/S.beta;c.lineWidth=1.3;
+ [0,.25,.5,.75,1,1.25].forEach(k=>{const ic=S.beta*k*ibmin*1e3;c.strokeStyle=css("--mut");c.globalAlpha=.7;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(VSAT),Y(ic));c.lineTo(X(S.vcc),Y(ic));c.stroke();c.globalAlpha=1;
+  c.fillStyle=css("--mut");c.textAlign="right";c.fillText("IB="+(k*ibmin*1e6).toFixed(0)+"µA",X(S.vcc)-2,Y(ic)-3)});
+ c.setLineDash([6,4]);c.strokeStyle=css("--tx");c.lineWidth=1.6;c.beginPath();c.moveTo(X(0),Y(S.vcc/S.rc*1e3));c.lineTo(X(S.vcc),Y(0));c.stroke();c.setLineDash([]);
+ trail.forEach((p,i)=>{c.globalAlpha=(i+1)/trail.length*.5;c.fillStyle=COL[p.d];c.beginPath();c.arc(X(p.v),Y(p.i),4,0,7);c.fill()});c.globalAlpha=1;
+ c.fillStyle=COL[r.d];c.strokeStyle=css("--tx");c.lineWidth=2;c.beginPath();c.arc(X(r.vce),Y(r.ic*1e3),8,0,7);c.fill();c.stroke()}
+function drawSweep(r){const{c,w,h}=setup($("c2")),m={l:46,r:46,t:12,b:34},pw=w-m.l-m.r,ph=h-m.t-m.b,N=160,imax=r.icsat*1.15*1e3;
+ const X=v=>m.l+v/14*pw,YI=i=>m.t+ph-i/imax*ph,YV=v=>m.t+ph-v/S.vcc*ph,bg={"Cut-off":"--cut","Aktif":"--act","Saturasi":"--sat"},pts=[];
+ for(let k=0;k<=N;k++){const v=14*k/N,q=solve(v,S.rb,S.rc,S.vcc,S.beta);pts.push({v,q});c.fillStyle=css(bg[q.d]);c.fillRect(X(v)-pw/N/2,m.t,pw/N+1,ph)}
+ axes(c,m,w,h,"VBB (V)","IC (mA)",14,imax,v=>v.toFixed(0),v=>v.toFixed(0));
+ c.fillStyle=css("--vce");c.textAlign="left";for(let i=0;i<=5;i++)c.fillText((S.vcc*(5-i)/5).toFixed(0),w-m.r+6,m.t+ph*i/5+4);
+ c.save();c.translate(w-8,(m.t+h-m.b)/2);c.rotate(Math.PI/2);c.textAlign="center";c.fillText("VCE (V)",0,0);c.restore();
+ c.lineWidth=2.2;[["--ic",q=>YI(q.ic*1e3)],["--vce",q=>YV(q.vce)]].forEach(([col,f])=>{c.strokeStyle=css(col);c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(p.v),f(p.q)):c.moveTo(X(p.v),f(p.q)));c.stroke()});
+ c.strokeStyle=css("--tx");c.lineWidth=1;c.beginPath();c.moveTo(X(S.vbb),m.t);c.lineTo(X(S.vbb),m.t+ph);c.stroke();
+ [[YI(r.ic*1e3),css("--ic")],[YV(r.vce),css("--vce")]].forEach(([y,col])=>{c.fillStyle=col;c.beginPath();c.arc(X(S.vbb),y,6,0,7);c.fill()})}
+const DESC={"Cut-off":"Sambungan B-E belum konduksi (V_BE di bawah sekitar 0,7 V), sehingga I_B ≈ 0, I_C ≈ 0, dan V_CE ≈ V_CC. Berperan sebagai saklar OFF.",
+"Aktif":"Sambungan B-E forward dan B-C reverse. Berlaku I_C = β·I_B dan V_CE = V_CC − I_C·R_C. Daerah kerja penguat.",
+"Saturasi":"β·I_B melebihi I_C(sat), sehingga I_C dibatasi rangkaian luar (V_CC dan R_C) dan V_CE turun ke sekitar 0,2 V. Berperan sebagai saklar ON."};
+function update(){const r=R();$("vVBB").textContent=S.vbb.toFixed(2)+" V";$("vRB").textContent=fmtR(S.rb);$("vRC").textContent=S.rc+" Ω";$("vVCC").textContent=S.vcc.toFixed(1)+" V";$("vBT").textContent=S.beta;
+ const b=$("badge");b.textContent=r.d;b.style.background=COL[r.d];
+ $("sw").textContent=r.d==="Cut-off"?"Saklar OFF":r.d==="Saturasi"?"Saklar ON":"Penguat (linear)";
+ const fb=r.ib>0?(r.ic/r.ib).toFixed(1):"-";
+ $("vals").innerHTML=[["V_BE",(r.ib>0?VBE:Math.min(S.vbb,VBE)).toFixed(2)+" V"],["I_B",(r.ib*1e6).toFixed(1)+" µA"],["I_C",(r.ic*1e3).toFixed(2)+" mA"],["V_CE",r.vce.toFixed(2)+" V"],
+  ["I_C(sat)",(r.icsat*1e3).toFixed(2)+" mA"],["I_B(min jenuh)",(r.icsat/S.beta*1e6).toFixed(0)+" µA"],["I_C/I_B",fb],["Daya P_Q",(r.vce*r.ic*1e3).toFixed(1)+" mW"]].map(a=>"<div><span>"+a[0]+"</span><b>"+a[1]+"</b></div>").join("");
+ const ratio=S.beta*r.ib/r.icsat;$("fill").style.width=Math.min(100,ratio*50)+"%";$("fill").style.background=COL[r.d];$("mark").style.left="50%";
+ let t=DESC[r.d];if(r.d==="Aktif"&&r.vce<=VBE+0.02)t+=" Saat ini berada di tepi saturasi (V_CE ≈ V_BE).";$("desc").textContent=t;
+ drawOut(r);drawSweep(r)}
+function sync(){$("sVBB").value=S.vbb}
+function frame(t){if(playing){const dt=Math.min(.05,(t-last)/1000||0);S.vbb+=dir*dt*parseFloat($("sSP").value);
+  if(S.vbb>=14){S.vbb=14;dir=-1}else if(S.vbb<=0){S.vbb=0;dir=1}
+  const r=R();trail.push({v:r.vce,i:r.ic*1e3,d:r.d});if(trail.length>45)trail.shift();sync();update()}
+ last=t;requestAnimationFrame(frame)}
+$("sVBB").oninput=e=>{S.vbb=+e.target.value;trail=[];update()};
+$("sRB").oninput=e=>{S.rb=Math.pow(10,+e.target.value);update()};
+$("sRC").oninput=e=>{S.rc=+e.target.value;update()};
+$("sVCC").oninput=e=>{S.vcc=+e.target.value;trail=[];update()};
+$("sBT").oninput=e=>{S.beta=+e.target.value;update()};
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"⏸ Jeda":"▶ Putar sapuan V_BB";if(!playing)trail=[]};
+function setAll(o){Object.assign(S,o);$("sRB").value=Math.log10(S.rb);$("sRC").value=S.rc;$("sVCC").value=S.vcc;$("sBT").value=S.beta;sync();trail=[];update()}
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{playing=false;$("play").textContent="▶ Putar sapuan V_BB";setAll({vbb:{cut:0,act:6,sat:14}[b.dataset.p],rb:1e5,rc:1000,vcc:12,beta:100})});
+$("rst").onclick=()=>{playing=false;$("play").textContent="▶ Putar sapuan V_BB";setAll({vbb:6,rb:1e5,rc:1000,vcc:12,beta:100})};
+window.addEventListener("resize",update);update();requestAnimationFrame(frame);
+</script></body></html>
